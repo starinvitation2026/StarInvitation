@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, Cambria, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --color-ivory: #FAF6F0;
+  --color-ivory-deep: #F3ECE2;
+  --color-ivory-line: #E6DACB;
+  --color-ink: #241715;
+  --color-ink-muted: #5C4A46;
+  --color-maroon: #6B1D2A;
+  --color-maroon-hover: #531520;
+  --color-gold: #B08B43;
+  --color-gold-soft: #E9DEC6;
+  --color-emerald-wa: #1A6B52;
+  --color-emerald-wa-hover: #145440;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-ivory);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+}
+
+@keyframes invite-ken-burns {
+  0% {
+    transform: scale(1) translateY(0%);
+  }
+  100% {
+    transform: scale(1.07) translateY(-1.5%);
+  }
+}
+
+@keyframes invite-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-ken-burns {
+  animation: invite-ken-burns 9s ease-out infinite alternate;
+}
+
+.animate-fade-in {
+  animation: invite-fade-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ken-burns,
+  .animate-fade-in {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto !important;
+  }
+}
