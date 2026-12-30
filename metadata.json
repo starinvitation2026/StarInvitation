@@ -1,0 +1,6 @@
+{
+  "name": "StarInvitation — Digital Wedding Invitation Videos",
+  "description": "Custom-designed royal Indian digital wedding invitation videos tailored to your story & theme. Delivered in 24–48 hours on WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
