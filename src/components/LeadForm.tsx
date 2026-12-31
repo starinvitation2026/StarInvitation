@@ -2,7 +2,6 @@ import { FormEvent, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import {
   buildLeadWebhookPayload,
-  LeadFormErrors,
   LeadFormValues,
   normalizeIndianMobile,
   saveLeadToSessionStorage,
@@ -17,6 +16,16 @@ interface LeadFormProps {
   onSuccess: () => void;
 }
 
+interface LocalFormErrors {
+  mobile?: string;
+  brideName?: string;
+  brideParentsName?: string;
+  groomName?: string;
+  groomParentsName?: string;
+  weddingDate?: string;
+  venue?: string;
+}
+
 export function LeadForm({
   selectedStyle,
   onClearSelectedStyle,
@@ -24,26 +33,69 @@ export function LeadForm({
 }: LeadFormProps) {
   const [mobile, setMobile] = useState('');
   const [brideName, setBrideName] = useState('');
+  const [brideParentsName, setBrideParentsName] = useState('');
   const [groomName, setGroomName] = useState('');
-  const [weddingDateLocation, setWeddingDateLocation] = useState('');
+  const [groomParentsName, setGroomParentsName] = useState('');
+  const [weddingDate, setWeddingDate] = useState('');
+  const [venue, setVenue] = useState('');
   const [otherRequirements, setOtherRequirements] = useState('');
-  const [errors, setErrors] = useState<LeadFormErrors>({});
+  const [errors, setErrors] = useState<LocalFormErrors>({});
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    const trimmedBride = brideName.trim();
+    const trimmedBrideParents = brideParentsName.trim();
+    const trimmedGroom = groomName.trim();
+    const trimmedGroomParents = groomParentsName.trim();
+    const trimmedDate = weddingDate.trim();
+    const trimmedVenue = venue.trim();
+
+    const combinedBrideName = trimmedBrideParents
+      ? `${trimmedBride} (D/o ${trimmedBrideParents})`
+      : trimmedBride;
+    const combinedGroomName = trimmedGroomParents
+      ? `${trimmedGroom} (S/o ${trimmedGroomParents})`
+      : trimmedGroom;
+    const combinedDateVenue =
+      trimmedDate && trimmedVenue ? `${trimmedDate}, ${trimmedVenue}` : trimmedDate || trimmedVenue;
+
     const candidate: LeadFormValues = {
       mobile,
-      brideName,
-      groomName,
-      weddingDateLocation,
+      brideName: combinedBrideName,
+      groomName: combinedGroomName,
+      weddingDateLocation: combinedDateVenue,
       otherRequirements,
       preferredStyle: selectedStyle || undefined,
     };
 
-    const validationErrors = validateLeadForm(candidate);
-    if (Object.keys(validationErrors).length > 0) {
-      setErrors(validationErrors);
+    const baseErrors = validateLeadForm(candidate);
+    const localErrors: LocalFormErrors = {};
+
+    if (baseErrors.mobile) {
+      localErrors.mobile = baseErrors.mobile;
+    }
+    if (!trimmedBride) {
+      localErrors.brideName = "Please enter the bride's name.";
+    }
+    if (!trimmedBrideParents) {
+      localErrors.brideParentsName = "Please enter the bride's parents' name.";
+    }
+    if (!trimmedGroom) {
+      localErrors.groomName = "Please enter the groom's name.";
+    }
+    if (!trimmedGroomParents) {
+      localErrors.groomParentsName = "Please enter the groom's parents' name.";
+    }
+    if (!trimmedDate) {
+      localErrors.weddingDate = 'Please enter the wedding date.';
+    }
+    if (!trimmedVenue) {
+      localErrors.venue = 'Please enter the wedding venue.';
+    }
+
+    if (Object.keys(localErrors).length > 0) {
+      setErrors(localErrors);
       return;
     }
 
@@ -51,9 +103,9 @@ export function LeadForm({
 
     const normalizedValues: LeadFormValues = {
       mobile: normalizeIndianMobile(candidate.mobile),
-      brideName: candidate.brideName.trim(),
-      groomName: candidate.groomName.trim(),
-      weddingDateLocation: candidate.weddingDateLocation.trim(),
+      brideName: combinedBrideName,
+      groomName: combinedGroomName,
+      weddingDateLocation: combinedDateVenue,
       otherRequirements: candidate.otherRequirements?.trim() ?? '',
       preferredStyle: candidate.preferredStyle,
     };
@@ -152,21 +204,20 @@ export function LeadForm({
           ) : null}
         </div>
 
-        {/* Field 2: Bride Name (with Parents' Name) */}
+        {/* Field 2: Bride Name */}
         <div>
           <label
             htmlFor="lead-bride-name"
             className="mb-1.5 block text-xs font-semibold text-[#241715] sm:text-sm"
           >
-            Bride Name (with Parents&apos; Name){' '}
-            <span className="text-[#6B1D2A]" aria-hidden="true">*</span>
+            Bride Name <span className="text-[#6B1D2A]" aria-hidden="true">*</span>
           </label>
           <input
             id="lead-bride-name"
             name="brideName"
             type="text"
             required
-            placeholder="e.g. Ananya (D/o Rajesh & Sunita Verma)"
+            placeholder="e.g. Bride's full name"
             value={brideName}
             onChange={(e) => {
               setBrideName(e.target.value);
@@ -191,21 +242,61 @@ export function LeadForm({
           ) : null}
         </div>
 
-        {/* Field 3: Groom Name (with Parents' Name) */}
+        {/* Field 3: Bride's Parents' Name */}
+        <div>
+          <label
+            htmlFor="lead-bride-parents-name"
+            className="mb-1.5 block text-xs font-semibold text-[#241715] sm:text-sm"
+          >
+            Bride&apos;s Parents&apos; Name{' '}
+            <span className="text-[#6B1D2A]" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="lead-bride-parents-name"
+            name="brideParentsName"
+            type="text"
+            required
+            placeholder="e.g. Father & Mother's name"
+            value={brideParentsName}
+            onChange={(e) => {
+              setBrideParentsName(e.target.value);
+              if (errors.brideParentsName) {
+                setErrors((prev) => ({ ...prev, brideParentsName: undefined }));
+              }
+            }}
+            aria-invalid={Boolean(errors.brideParentsName)}
+            aria-describedby={errors.brideParentsName ? 'error-bride-parents-name' : undefined}
+            className={`min-h-[46px] w-full rounded-lg border bg-[#FAF6F0]/60 px-3.5 py-2.5 text-base text-[#241715] placeholder:text-[#8E7C76] transition-colors focus:bg-white focus:outline-2 focus:outline-offset-0 sm:text-sm ${
+              errors.brideParentsName
+                ? 'border-[#A62639] focus:outline-[#A62639]'
+                : 'border-[#D9CBB9] focus:border-[#6B1D2A] focus:outline-[#6B1D2A]/30'
+            }`}
+          />
+          {errors.brideParentsName ? (
+            <p
+              id="error-bride-parents-name"
+              role="alert"
+              className="mt-1.5 text-xs font-medium text-[#A62639]"
+            >
+              {errors.brideParentsName}
+            </p>
+          ) : null}
+        </div>
+
+        {/* Field 4: Groom Name */}
         <div>
           <label
             htmlFor="lead-groom-name"
             className="mb-1.5 block text-xs font-semibold text-[#241715] sm:text-sm"
           >
-            Groom Name (with Parents&apos; Name){' '}
-            <span className="text-[#6B1D2A]" aria-hidden="true">*</span>
+            Groom Name <span className="text-[#6B1D2A]" aria-hidden="true">*</span>
           </label>
           <input
             id="lead-groom-name"
             name="groomName"
             type="text"
             required
-            placeholder="e.g. Rohan (S/o Anil & Meera Sharma)"
+            placeholder="e.g. Groom's full name"
             value={groomName}
             onChange={(e) => {
               setGroomName(e.target.value);
@@ -230,50 +321,128 @@ export function LeadForm({
           ) : null}
         </div>
 
-        {/* Field 4: Wedding Date & Location */}
+        {/* Field 5: Groom's Parents' Name */}
         <div>
           <label
-            htmlFor="lead-wedding-date-location"
+            htmlFor="lead-groom-parents-name"
             className="mb-1.5 block text-xs font-semibold text-[#241715] sm:text-sm"
           >
-            Wedding Date &amp; Location{' '}
+            Groom&apos;s Parents&apos; Name{' '}
             <span className="text-[#6B1D2A]" aria-hidden="true">*</span>
           </label>
           <input
-            id="lead-wedding-date-location"
-            name="weddingDateLocation"
+            id="lead-groom-parents-name"
+            name="groomParentsName"
             type="text"
             required
-            placeholder="e.g. 24 Feb 2027, Mumbai"
-            value={weddingDateLocation}
+            placeholder="e.g. Father & Mother's name"
+            value={groomParentsName}
             onChange={(e) => {
-              setWeddingDateLocation(e.target.value);
-              if (errors.weddingDateLocation) {
-                setErrors((prev) => ({ ...prev, weddingDateLocation: undefined }));
+              setGroomParentsName(e.target.value);
+              if (errors.groomParentsName) {
+                setErrors((prev) => ({ ...prev, groomParentsName: undefined }));
               }
             }}
-            aria-invalid={Boolean(errors.weddingDateLocation)}
-            aria-describedby={
-              errors.weddingDateLocation ? 'error-wedding-date-location' : undefined
-            }
+            aria-invalid={Boolean(errors.groomParentsName)}
+            aria-describedby={errors.groomParentsName ? 'error-groom-parents-name' : undefined}
             className={`min-h-[46px] w-full rounded-lg border bg-[#FAF6F0]/60 px-3.5 py-2.5 text-base text-[#241715] placeholder:text-[#8E7C76] transition-colors focus:bg-white focus:outline-2 focus:outline-offset-0 sm:text-sm ${
-              errors.weddingDateLocation
+              errors.groomParentsName
                 ? 'border-[#A62639] focus:outline-[#A62639]'
                 : 'border-[#D9CBB9] focus:border-[#6B1D2A] focus:outline-[#6B1D2A]/30'
             }`}
           />
-          {errors.weddingDateLocation ? (
+          {errors.groomParentsName ? (
             <p
-              id="error-wedding-date-location"
+              id="error-groom-parents-name"
               role="alert"
               className="mt-1.5 text-xs font-medium text-[#A62639]"
             >
-              {errors.weddingDateLocation}
+              {errors.groomParentsName}
             </p>
           ) : null}
         </div>
 
-        {/* Field 5: Any Other Requirements (Optional) */}
+        {/* Field 6: Wedding Date */}
+        <div>
+          <label
+            htmlFor="lead-wedding-date"
+            className="mb-1.5 block text-xs font-semibold text-[#241715] sm:text-sm"
+          >
+            Wedding Date <span className="text-[#6B1D2A]" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="lead-wedding-date"
+            name="weddingDate"
+            type="text"
+            required
+            placeholder="e.g. 24 Feb 2027"
+            value={weddingDate}
+            onChange={(e) => {
+              setWeddingDate(e.target.value);
+              if (errors.weddingDate) {
+                setErrors((prev) => ({ ...prev, weddingDate: undefined }));
+              }
+            }}
+            aria-invalid={Boolean(errors.weddingDate)}
+            aria-describedby={errors.weddingDate ? 'error-wedding-date' : undefined}
+            className={`min-h-[46px] w-full rounded-lg border bg-[#FAF6F0]/60 px-3.5 py-2.5 text-base text-[#241715] placeholder:text-[#8E7C76] transition-colors focus:bg-white focus:outline-2 focus:outline-offset-0 sm:text-sm ${
+              errors.weddingDate
+                ? 'border-[#A62639] focus:outline-[#A62639]'
+                : 'border-[#D9CBB9] focus:border-[#6B1D2A] focus:outline-[#6B1D2A]/30'
+            }`}
+          />
+          {errors.weddingDate ? (
+            <p
+              id="error-wedding-date"
+              role="alert"
+              className="mt-1.5 text-xs font-medium text-[#A62639]"
+            >
+              {errors.weddingDate}
+            </p>
+          ) : null}
+        </div>
+
+        {/* Field 7: Venue */}
+        <div>
+          <label
+            htmlFor="lead-venue"
+            className="mb-1.5 block text-xs font-semibold text-[#241715] sm:text-sm"
+          >
+            Venue <span className="text-[#6B1D2A]" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="lead-venue"
+            name="venue"
+            type="text"
+            required
+            placeholder="e.g. Banquet Hall / Hotel name, City"
+            value={venue}
+            onChange={(e) => {
+              setVenue(e.target.value);
+              if (errors.venue) {
+                setErrors((prev) => ({ ...prev, venue: undefined }));
+              }
+            }}
+            aria-invalid={Boolean(errors.venue)}
+            aria-describedby={errors.venue ? 'error-venue' : undefined}
+            className={`min-h-[46px] w-full rounded-lg border bg-[#FAF6F0]/60 px-3.5 py-2.5 text-base text-[#241715] placeholder:text-[#8E7C76] transition-colors focus:bg-white focus:outline-2 focus:outline-offset-0 sm:text-sm ${
+              errors.venue
+                ? 'border-[#A62639] focus:outline-[#A62639]'
+                : 'border-[#D9CBB9] focus:border-[#6B1D2A] focus:outline-[#6B1D2A]/30'
+            }`}
+          />
+          {errors.venue ? (
+            <p
+              id="error-venue"
+              role="alert"
+              className="mt-1.5 text-xs font-medium text-[#A62639]"
+            >
+              {errors.venue}
+            </p>
+          ) : null}
+        </div>
+
+        {/* Field 8: Any Other Requirements (Optional) */}
         <div>
           <label
             htmlFor="lead-other-requirements"
@@ -285,7 +454,7 @@ export function LeadForm({
             id="lead-other-requirements"
             name="otherRequirements"
             rows={2}
-            placeholder="e.g. Haldi / Sangeet details, song preference, etc."
+            placeholder="Optional: Write any special requirements here..."
             value={otherRequirements}
             onChange={(e) => setOtherRequirements(e.target.value)}
             className="min-h-[68px] w-full resize-none rounded-lg border border-[#D9CBB9] bg-[#FAF6F0]/60 px-3.5 py-2.5 text-base text-[#241715] placeholder:text-[#8E7C76] transition-colors focus:border-[#6B1D2A] focus:bg-white focus:outline-2 focus:outline-offset-0 focus:outline-[#6B1D2A]/30 sm:text-sm"
